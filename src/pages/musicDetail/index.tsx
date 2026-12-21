@@ -20,9 +20,9 @@ import { Backdrop } from './components/Backdrop';
 import { CoverStage } from './components/CoverStage';
 import { CoverTools } from './components/CoverTools';
 import { KeepScreenAwake } from './components/KeepScreenAwake';
+import { LyricStage } from './components/LyricStage';
 import { LyricToggles } from './components/LyricToggles';
 import { LyricTools } from './components/LyricTools';
-import { LyricView } from './components/LyricView';
 import { NowPlayingNav } from './components/NowPlayingNav';
 import { NowPlayingPanes } from './components/NowPlayingPanes';
 import { NOW_PLAYING_TOOLS_MENU } from './components/NowPlayingToolsMenu';
@@ -239,7 +239,7 @@ function NowPlayingPager({
                     <View key="lyric" style={pageStyle}>
                         {/* 与歌词画布等大的一层：只为给右下角的翻译 / 音译开关一个定位基准 */}
                         <View style={styles.lyricCanvas}>
-                            <LyricView
+                            <LyricStage
                                 key={current ? mediaKey(current) : 'none'}
                                 visible={mode === 'lyric'}
                             />

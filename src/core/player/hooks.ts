@@ -14,6 +14,7 @@ import {
     progressAtom,
     queueAtom,
     repeatModeAtom,
+    streamTitleAtom,
 } from './store';
 
 import type { RepeatMode } from './types';
@@ -23,6 +24,8 @@ import type { MediaRef, MusicItem, QualityKey } from '@/types';
 const durationAtom = atom(get => get(progressAtom).duration);
 // 派生原始值：值不变就不通知，切歌 / 队列增删不扇出到只关心有无的订阅者
 const hasCurrentMusicAtom = atom(get => get(currentMusicAtom) !== null);
+// 当前曲是否直播流（电台）：原始值派生，切歌时只在直播/非直播翻转时通知
+const isLiveMusicAtom = atom(get => get(currentMusicAtom)?.isLive === true);
 const canSkipInQueueAtom = atom(get => get(queueAtom).length > 1);
 
 /** 当前歌曲（null 表示未播放、已停止或队列已清空） */
@@ -50,6 +53,16 @@ function useIsCurrentMusic(ref: MediaRef): boolean {
         [platform, id],
     );
     return useAtomValue(isCurrentAtom);
+}
+
+/** 当前曲是否直播流（电台）：进度 / 循环 / seek 等 UI 据此切到直播形态 */
+function useIsLiveMusic(): boolean {
+    return useAtomValue(isLiveMusicAtom);
+}
+
+/** 直播流当前的「正在播放」标题；没有 / 非直播为 null */
+function useStreamTitle(): string | null {
+    return useAtomValue(streamTitleAtom);
 }
 
 /** 队列是否多于一首（上一首 / 下一首有意义）：只在该判定翻转时重渲 */
@@ -102,4 +115,6 @@ export {
     useDuration,
     useHasCurrentMusic,
     useIsCurrentMusic,
+    useIsLiveMusic,
+    useStreamTitle,
 };

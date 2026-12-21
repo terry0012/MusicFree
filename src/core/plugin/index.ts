@@ -1502,7 +1502,7 @@ export {
     usePlugin,
 } from './hooks';
 
-export { capabilitiesOf } from './capabilities';
+export { capabilitiesOf, RADIO_METHODS } from './capabilities';
 export { defaultRecommendTagOf, isLegacyAppOnly } from './legacyCompat';
 
 export { pluginQueryKey } from './queryKeys';

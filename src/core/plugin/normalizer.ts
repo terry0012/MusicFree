@@ -51,6 +51,10 @@ export function normalizeMediaItem<T extends object>(
             delete rest.createdAt;
         }
     }
+    // isLive 只认严格的 true：'false' / 1 / {} 这类脏值会被当成直播（拒下载、隐藏进度），一律剔掉
+    if (rest.isLive !== true) {
+        delete rest.isLive;
+    }
     // 内嵌音源 source[q]：响度元数据不可信，逐档剔掉非法的 loudness / peak
     if (isRecord(rest.source)) {
         rest.source = normalizeEmbeddedSources(rest.source);
@@ -480,6 +484,34 @@ export const methodNormalizers: {
                 isEnd: true,
                 data: [],
             } satisfies PaginationResponse<PlaylistItemBase>),
+    },
+    getRadioCategories: {
+        // 形状同推荐歌单标签，复用同一套结构归一
+        normalizeResult: result => {
+            const r = result as RecommendPlaylistTagsResult | undefined;
+            return {
+                pinned: normalizeRecommendTags(r?.pinned),
+                data: normalizeRecommendTagGroups(r?.data),
+            } satisfies RecommendPlaylistTagsResult;
+        },
+        defaultResult: () => ({} satisfies RecommendPlaylistTagsResult),
+    },
+    getRadioStations: {
+        // 电台列表里的曲目恒为直播流：强制 isLive，不依赖插件自觉声明
+        normalizeResult: (result, platform) => {
+            const r = result as PaginationResponse<MusicItem> | undefined;
+            return {
+                isEnd: normalizeIsEnd(r?.isEnd),
+                data: (normalizeMediaItems<MusicItem>(r?.data, platform) ?? []).map(
+                    station => ({ ...station, isLive: true }),
+                ),
+            } satisfies PaginationResponse<MusicItem>;
+        },
+        defaultResult: () =>
+            ({
+                isEnd: true,
+                data: [],
+            } satisfies PaginationResponse<MusicItem>),
     },
     getMusicComments: {
         normalizeResult: result => {

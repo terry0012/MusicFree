@@ -50,6 +50,7 @@
         }
     },
     "media": {
+        "liveTag": "LIVE",
         "playbackRate": "倍速",
         "type": {
             "music": "單曲",
@@ -174,6 +175,13 @@
         }
     },
     "musicDetail": {
+        "live": {
+            "connecting": "連線中…",
+            "paused": "已暫停",
+            "disconnected": "已斷線",
+            "nowPlaying": "正在播放",
+            "noProgramInfo": "暫無節目資訊"
+        },
         "cover": "封面",
         "lyric": "歌詞",
         "quality": "音質",
@@ -833,7 +841,8 @@
             "openLocalMusic": "開啟本機音樂",
             "openDownloadManager": "開啟下載管理",
             "openTopList": "開啟榜單",
-            "openRecommendPlaylists": "開啟推薦歌單"
+            "openRecommendPlaylists": "開啟推薦歌單",
+            "openRadio": "開啟電台"
         }
     },
     "importMedia": {
@@ -1214,6 +1223,13 @@
         "noTags": "暫無可用分類",
         "loadError": "推薦載入失敗"
     },
+    "radio": {
+        "title": "電台",
+        "empty": "這個分類暫無電台",
+        "tagLoadError": "分類載入失敗",
+        "noTags": "暫無可用分類",
+        "loadError": "電台載入失敗"
+    },
     "artistDetail": {
         "batchManage": "批量管理",
         "fansCount": {
@@ -1246,6 +1262,7 @@
             "lyric": "歌詞",
             "topList": "榜單",
             "recommend": "推薦",
+            "radio": "電台",
             "album": "專輯",
             "artist": "歌手",
             "playlist": "歌單",

@@ -28,6 +28,8 @@ export const preferredQualityAtom = atom<QualityKey>('standard');
 export const playbackStateAtom = atom<PlaybackState>(PlaybackState.Idle);
 export const progressAtom = atom<Progress>(INITIAL_PROGRESS);
 export const playbackRateAtom = atom<number>(1);
+/** 直播流当前的「正在播放」标题（ICY / ID3）；无 / 已清空 / 非直播为 null */
+export const streamTitleAtom = atom<string | null>(null);
 
 export function setCurrentMusic(item: MusicItem | null): void {
     publishToUi(currentMusicAtom, item);
@@ -59,6 +61,10 @@ export function setProgress(progress: Progress): void {
 
 export function getProgress(): Progress {
     return readLatest(progressAtom);
+}
+
+export function setStreamTitle(title: string | null): void {
+    publishToUi(streamTitleAtom, title);
 }
 
 export function setPlaybackRate(rate: number): void {

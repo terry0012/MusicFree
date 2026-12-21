@@ -33,6 +33,7 @@ import PluginAlbumDetailScreen from '@/pages/pluginAlbumDetail';
 import PluginManagerScreen from '@/pages/pluginManager';
 import PluginPlaylistDetailScreen from '@/pages/pluginPlaylistDetail';
 import PluginSubscriptionsScreen from '@/pages/pluginSubscriptions';
+import RadioScreen from '@/pages/radio';
 import RecommendPlaylistsScreen from '@/pages/recommendPlaylists';
 import RestoreResultScreen from '@/pages/restoreResult';
 import ScanSettingsScreen from '@/pages/scanSettings';
@@ -130,6 +131,7 @@ export function RootNavigator() {
                 name="RecommendPlaylists"
                 component={RecommendPlaylistsScreen}
             />
+            <Stack.Screen name="Radio" component={RadioScreen} />
             <Stack.Screen name="ArtistDetail" component={ArtistDetailScreen} />
             <Stack.Screen name="SearchInList" component={SearchInListScreen} />
             <Stack.Screen

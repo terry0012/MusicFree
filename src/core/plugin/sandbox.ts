@@ -161,10 +161,13 @@ export interface SandboxEnv {
 interface HostCapabilities {
     /** getLyric 返回的结构化歌词（`lines`）会被读取 */
     readonly structuredLyric: boolean;
+    /** 电台协议（getRadioCategories / getRadioStations、MusicItem.isLive、MediaSource.streamType）宿主会读 */
+    readonly radio: boolean;
 }
 
 const HOST_CAPABILITIES: HostCapabilities = Object.freeze({
     structuredLyric: true,
+    radio: true,
 });
 
 /**
@@ -252,6 +255,8 @@ const METHOD_NAMES: (keyof PluginMethods)[] = [
     'getTopListDetail',
     'getRecommendPlaylistTags',
     'getRecommendPlaylistsByTag',
+    'getRadioCategories',
+    'getRadioStations',
     'getMusicComments',
     'importMusicItem',
     'importPlaylist',

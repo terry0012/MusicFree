@@ -30,6 +30,8 @@ export const LyricTools = memo(function LyricToolsBase() {
         openSettings: openFloatingLyricSettings,
     } = useFloatingLyricToggle();
     const currentMusic = useCurrentMusic();
+    // 直播流没有歌词：这一行的歌词工具整体置灰（桌面歌词同理）
+    const isLive = currentMusic?.isLive === true;
     const openSearchLyric = useCallback(() => {
         if (currentMusic) {
             showLyricSearchPanel({ item: currentMusic });
@@ -52,19 +54,21 @@ export const LyricTools = memo(function LyricToolsBase() {
                 icon="clock"
                 label={t('musicDetail.lyricTools.offset')}
                 accessibilityLabel={t('musicDetail.lyricTools.offset')}
-                disabled={!timed}
+                disabled={!timed || isLive}
                 onPress={openOffset}
             />
             <ToolButton
                 icon="a-large-small"
                 label={t('musicDetail.lyricTools.fontSize')}
                 accessibilityLabel={t('musicDetail.lyricTools.fontSize')}
+                disabled={isLive}
                 onPress={openFontSize}
             />
             <ToolButton
                 icon="search"
                 label={t('musicDetail.searchLyric')}
                 accessibilityLabel={t('musicDetail.searchLyric')}
+                disabled={isLive}
                 onPress={openSearchLyric}
             />
             {os === 'android' ? (
@@ -73,6 +77,7 @@ export const LyricTools = memo(function LyricToolsBase() {
                     label={t('musicDetail.lyricTools.floatingLyric')}
                     accent={floatingLyricEnabled}
                     selected={floatingLyricEnabled}
+                    disabled={isLive}
                     accessibilityLabel={t(
                         'musicDetail.lyricTools.floatingLyric',
                     )}

@@ -3,12 +3,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { SeekBar } from '@/components/ui/SeekBar';
 import { Text } from '@/components/ui/Text';
-import { player, useProgress } from '@/core/player';
+import { player, useIsLiveMusic, useProgress } from '@/core/player';
 import { space, useColors } from '@/design';
 import { useT } from '@/i18n';
 import { colord } from '@/utils/color';
 import { formatDuration } from '@/utils/time';
 import { CastTargetLabel } from '@/widgets/cast/CastTargetLabel';
+
+import { LiveBadge } from './LiveBadge';
 
 /**
  * seek 后等真实 position 追上乐观值的兜底时长（与歌词页同口径）
@@ -21,6 +23,8 @@ export const Progress = memo(function ProgressBase() {
     const colors = useColors();
     const t = useT();
     const { position, duration, buffered } = useProgress();
+    // 直播流：轨道铺满且不可拖，左侧是已收听时长，右侧以 LIVE 取代总时长
+    const isLive = useIsLiveMusic();
     // seek 后乐观值：松手到真实 position 追上前，条不回跳
     const [optimistic, setOptimistic] = useState<number | null>(null);
     // 拖动实时预览（喂时间标签）
@@ -46,9 +50,10 @@ export const Progress = memo(function ProgressBase() {
     return (
         <View>
             <SeekBar
-                value={value}
-                max={duration}
-                buffered={buffered}
+                value={isLive ? 1 : value}
+                max={isLive ? 1 : duration}
+                buffered={isLive ? undefined : buffered}
+                disabled={isLive}
                 trackColor={colors.coverBorder}
                 fillColor={colors.coverAccent}
                 bufferedColor={colord(colors.coverText)
@@ -77,13 +82,21 @@ export const Progress = memo(function ProgressBase() {
                 见 lib/layout 的 PROGRESS_HEIGHT——那是保守上界，只多算不少算 */}
             <View style={styles.times} pointerEvents="none">
                 <Text size="xs" color="coverTextSecondary" style={styles.time}>
-                    {formatDuration(preview ?? value)}
+                    {formatDuration(isLive ? position : preview ?? value)}
                 </Text>
                 {/* 投放中在两段时间之间写设备名：不占高度，五个形态一次覆盖 */}
                 <CastTargetLabel />
-                <Text size="xs" color="coverTextSecondary" style={styles.time}>
-                    {formatDuration(duration)}
-                </Text>
+                {isLive ? (
+                    <LiveBadge />
+                ) : (
+                    <Text
+                        size="xs"
+                        color="coverTextSecondary"
+                        style={styles.time}
+                    >
+                        {formatDuration(duration)}
+                    </Text>
+                )}
             </View>
         </View>
     );

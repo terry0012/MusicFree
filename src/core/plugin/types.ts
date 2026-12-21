@@ -115,6 +115,11 @@ export interface PluginMethods {
         tag: RecommendTag,
         page?: number,
     ): Promise<PaginationResponse<PlaylistItemBase>>;
+    getRadioCategories(): Promise<RecommendPlaylistTagsResult>;
+    getRadioStations(
+        category: RecommendTag,
+        page?: number,
+    ): Promise<PaginationResponse<MusicItem>>;
     getMusicComments(
         item: MusicItem,
         page?: number,

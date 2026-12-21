@@ -84,6 +84,7 @@ import PlusIcon from '@/assets/icons/plus.svg';
 import PowerIcon from '@/assets/icons/power.svg';
 import PuzzleIcon from '@/assets/icons/puzzle.svg';
 import QrCodeIcon from '@/assets/icons/qr-code.svg';
+import RadioIcon from '@/assets/icons/radio.svg';
 import RefreshCwIcon from '@/assets/icons/refresh-cw.svg';
 import RepeatIcon from '@/assets/icons/repeat.svg';
 import Repeat1Icon from '@/assets/icons/repeat-1.svg';
@@ -195,6 +196,7 @@ export type IconName =
     | 'power'
     | 'puzzle'
     | 'qr-code'
+    | 'radio'
     | 'refresh-cw'
     | 'repeat'
     | 'repeat-1'
@@ -306,6 +308,7 @@ export const iconMap: Record<IconName, FC<SvgProps>> = {
     power: PowerIcon,
     puzzle: PuzzleIcon,
     'qr-code': QrCodeIcon,
+    radio: RadioIcon,
     'refresh-cw': RefreshCwIcon,
     repeat: RepeatIcon,
     'repeat-1': Repeat1Icon,

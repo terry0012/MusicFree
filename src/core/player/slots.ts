@@ -65,6 +65,8 @@ export interface SlotHooks {
     onPlaybackStarted(item: MusicItem): void;
     /** 原生从码流元数据里解出了某曲的内嵌封面（已落成 file:// 缓存文件）；由 Player 决定要不要用它补当前曲 */
     onEmbeddedArtwork(item: MusicItem, uri: string): void;
+    /** 直播流随码流带来了「正在播放」标题（空串 = 清空）；已按 slotId 归到当前槽的曲目 */
+    onStreamTitle(item: MusicItem, title: string): void;
     onStateChange(state: PlaybackState): void;
     onProgress(progress: Progress): void;
     /** 「播完当前曲即停」标志变化（含被曲终消费）；仅在值真的变了时触发 */
@@ -137,6 +139,7 @@ export class SlotController {
             audioEngine.onAudioEnd(this.#onAudioEnd),
             audioEngine.onStarted(this.#onStarted),
             audioEngine.onEmbeddedArtwork(this.#onEmbeddedArtwork),
+            audioEngine.onStreamTitle(this.#onStreamTitle),
             audioEngine.onError(this.#onError),
             audioEngine.onRemote(this.#onRemote),
             audioEngine.onStateChange(this.#onStateChange),
@@ -234,11 +237,15 @@ export class SlotController {
             if (this.#intent === 'stopped') {
                 await this.#syncIntentFromNative();
             }
-            const wasStopped = this.#intent === 'stopped';
+            const prevIntent = this.#intent;
+            // 直播流暂停后恢复要回到直播点而非续播旧缓冲：与停止后恢复同样重建当前槽
+            const rebuild =
+                prevIntent === 'stopped' ||
+                (prevIntent === 'paused' && this.#current?.item.isLive === true);
             this.#intent = 'playing';
             // 停止后恢复：stop 已释放解码缓冲 + position 归零，重建当前槽（应用最新首选音质）从头起播；
             // 暂停后恢复走 audioEngine.play() 原位续播。据权威 #intent 判定（reconciler 内串行，无状态回声竞态）
-            if (wasStopped && this.#current) {
+            if (rebuild && this.#current) {
                 const prevCurrent = this.#current;
                 const prevNext = this.#next;
                 const rebuilt = this.#makeSlot(
@@ -257,7 +264,7 @@ export class SlotController {
                 } catch (e) {
                     this.#current = prevCurrent;
                     this.#next = prevNext;
-                    this.#intent = 'stopped';
+                    this.#intent = prevIntent;
                     throw e;
                 }
                 return;
@@ -454,7 +461,8 @@ export class SlotController {
             return null;
         }
         // 实际资源与槽的 cacheKey 不精确对应：告诉原生别按 cacheKey 分桶，免得不同文件的字节拼进同一桶
-        return resolved.approximate
+        // 直播流同理：无限流写不成「文件」，字节缓存只会白占盘，且直连才能读到 ICY 元数据
+        return resolved.approximate || match.slot.item.isLive
             ? { ...resolved.source, cacheByKey: false }
             : resolved.source;
     };
@@ -481,6 +489,17 @@ export class SlotController {
         });
     };
 
+    /** 直播「正在播放」标题：同内嵌封面，进 reconciler 按 slotId 找回完整曲目；只认 current 槽，预取槽的流不会发 */
+    #onStreamTitle = (item: AudioItem, title: string): void => {
+        this.#reconcile(() => {
+            const match = this.#slotBySlotId(item.slotId);
+            if (match && match.which === 'current') {
+                this.#hooks.onStreamTitle(match.slot.item, title);
+            }
+            return Promise.resolve();
+        });
+    };
+
     /** 播放错误：进 reconciler 再按 slotId 判槽（晋升失败时 onError 紧跟 onAudioEnd，需等前移 op 跑完，否则会把已晋升的 current 误判成 next 而不恢复） */
     #onError = (error: AudioError): void => {
         this.#reconcile(() => this.#handleError(error));
@@ -498,8 +517,10 @@ export class SlotController {
                 this.#onRemoteStop();
                 break;
             case RemoteCommand.Play:
+                this.#syncRemoteIntent(true);
+                break;
             case RemoteCommand.Pause:
-                this.#syncRemoteIntent();
+                this.#syncRemoteIntent(false);
                 break;
             // duck：原生不发，JS 只认 onStateChange
         }
@@ -510,11 +531,31 @@ export class SlotController {
      * 瞬时焦点丢失由系统自动恢复，原生不上报，意图保持不变
      * 事件与 JS 自身命令的先后无法可靠定序：不信事件内容，按原生此刻的实际意图校正。
      * 要决定是否出声的重建不依赖这里（见 #commitRebuild）
+     * 例外：直播流从暂停被远程恢复（restartLive）——原生是在续播暂停前的旧缓冲，连接很可能已断，
+     * 与 App 内恢复同口径，重建当前槽回到直播点（失败不抛：原生仍在续播旧缓冲，等同没重建）
      */
-    #syncRemoteIntent(): void {
+    #syncRemoteIntent(restartLive: boolean): void {
         this.#reconcile(async () => {
             this.#onUserCommand();
+            const wasPaused = this.#intent === 'paused';
             await this.#syncIntentFromNative();
+            const cur = this.#current;
+            if (
+                restartLive &&
+                wasPaused &&
+                this.#intent === 'playing' &&
+                cur?.item.isLive === true
+            ) {
+                const rebuilt = this.#makeSlot(
+                    cur.item,
+                    this.#hooks.getPreferredQuality(),
+                    cur.preferredLocalPath,
+                );
+                await this.#commitRebuild(
+                    rebuilt,
+                    this.#nextSlotFor(cur.item),
+                ).catch(() => undefined);
+            }
         });
     }
 
@@ -940,6 +981,10 @@ export class SlotController {
 
     /** 算 current 的 next 并建槽（校验 platform/id，缺则 null——避免畸形 next 令 setAudio reject / 两端不一致） */
     #nextSlotFor(currentItem: MusicItem): Slot | null {
+        // 直播流没有「播完」，预取下一首只会白占一条连接；切台一律走用户命令
+        if (currentItem.isLive) {
+            return null;
+        }
         const nextItem = this.#computeNext(currentItem);
         if (!nextItem || !nextItem.platform || !nextItem.id) {
             return null;

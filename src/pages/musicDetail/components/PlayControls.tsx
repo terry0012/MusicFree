@@ -10,6 +10,7 @@ import {
     PlaybackState,
     RepeatMode,
     player,
+    useIsLiveMusic,
     usePlaybackState,
     useRepeatMode,
 } from '@/core/player';
@@ -138,6 +139,8 @@ export const PlayControls = memo(function PlayControlsBase({
     const t = useT();
     const state = usePlaybackState();
     const repeatMode = useRepeatMode();
+    // 直播流没有「结束」，循环模式无意义：键保留（不让整行跳位）但置灰
+    const isLive = useIsLiveMusic();
     /**
      * 五个键都是定尺寸、RN 默认不收缩，行宽不够就会横向溢出。极窄窗口（320dp 宽再带
      * 横屏刘海）确实放不下五个，故自量行宽、不够就收掉循环键——它是五个里唯一在别处
@@ -168,6 +171,7 @@ export const PlayControls = memo(function PlayControlsBase({
                     size="lg"
                     tone="coverTextSecondary"
                     edgeAlign="start"
+                    disabled={isLive}
                     accessibilityLabel={t(
                         `media.repeatMode.${REPEAT_KEY[repeatMode]}`,
                     )}

@@ -4,9 +4,14 @@ import type { MediaBase } from './media';
 /** 音质档位 */
 export type QualityKey = 'low' | 'standard' | 'high' | 'super';
 
+/** 音源流类型：不给则按 URL 后缀推断（.m3u8 → hls、.mpd → dash，其余 progressive） */
+export type MediaStreamType = 'progressive' | 'hls' | 'dash';
+
 /** 单音质音源（getMediaSource 返回 / MusicItem.source 内嵌） */
 export interface MediaSource {
     url?: string;
+    /** 流类型：URL 无 .m3u8 / .mpd 后缀的 HLS / DASH 直播流（电台常见）必须显式声明 */
+    streamType?: MediaStreamType;
     headers?: Record<string, string>;
     userAgent?: string;
     quality?: QualityKey;
@@ -35,8 +40,13 @@ export interface MusicItem extends MediaBase {
     artist: string;
     album: string;
     artwork: string;
-    /** 时长（秒） */
+    /** 时长（秒）；直播（isLive）无时长，填 0 */
     duration: number;
+    /**
+     * 直播流（电台）：没有时长与进度、不可 seek / 下载，暂停后恢复回到直播点
+     * 由电台方法 getRadioStations 的结果强制置 true；其他方法返回的曲目由插件自行声明
+     */
+    isLive?: boolean;
     alias?: string;
     /** 兜底音源 URL */
     url?: string;

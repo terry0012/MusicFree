@@ -11,11 +11,13 @@ const mockProgress = { position: 10, duration: 200, buffered: 0 };
 jest.mock('@/widgets/cast/CastTargetLabel', () => ({
     CastTargetLabel: () => null,
 }));
+jest.mock('./LiveBadge', () => ({ LiveBadge: 'LiveBadge' }));
 jest.mock('@/components/ui/SeekBar', () => ({ SeekBar: 'SeekBar' }));
 jest.mock('@/components/ui/Text', () => ({ Text: 'Text' }));
 jest.mock('@/core/player', () => ({
     player: { seekTo: jest.fn(() => Promise.resolve()) },
     useProgress: () => mockProgress,
+    useIsLiveMusic: () => false,
 }));
 jest.mock('@/design', () => ({
     space: { sm: 8 },

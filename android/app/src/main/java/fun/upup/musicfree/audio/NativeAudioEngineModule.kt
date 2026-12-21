@@ -307,6 +307,13 @@ class NativeAudioEngineModule(private val reactContext: ReactApplicationContext)
         emitOnEmbeddedArtwork(m)
     }
 
+    override fun onStreamTitle(item: AudioEngine.SlotItem, title: String) {
+        val m = Arguments.createMap()
+        m.putMap("item", slotItemToMap(item))
+        m.putString("title", title)
+        emitOnStreamTitle(m)
+    }
+
     override fun onRemote(command: String) {
         val m = Arguments.createMap()
         m.putString("command", command)

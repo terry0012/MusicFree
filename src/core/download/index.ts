@@ -126,6 +126,10 @@ export class Download implements IDownload {
             if (isLocalPlatform(item.platform)) {
                 continue;
             }
+            // 直播流（电台）没有终点，无从下载；同样挡在入队处
+            if (item.isLive) {
+                continue;
+            }
             const key = mediaKey(item);
             if (this.#registry.get(key)) {
                 continue; // 已在队列里，重复点不叠加任务

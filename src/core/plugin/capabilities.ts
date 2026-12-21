@@ -8,6 +8,7 @@ export type PluginCapability =
     | 'lyric'
     | 'topList'
     | 'recommend'
+    | 'radio'
     | 'album'
     | 'artist'
     | 'playlist'
@@ -15,6 +16,15 @@ export type PluginCapability =
     | 'musicInfo'
     | 'importMusic'
     | 'importPlaylist';
+
+/**
+ * 电台源资格：需完整「取分类 + 按分类取电台」流程的方法
+ * 模块级常量、稳定引用（usePluginsWithMethods memo 化）；电台页与首页入口卡共用
+ */
+export const RADIO_METHODS: readonly (keyof PluginMethods)[] = [
+    'getRadioCategories',
+    'getRadioStations',
+];
 
 /** 能力 → 支撑方法（任一实现即视为具备）；数组顺序 = 稳定展示优先级 */
 const CAPABILITY_METHODS: readonly (readonly [
@@ -26,6 +36,7 @@ const CAPABILITY_METHODS: readonly (readonly [
     ['lyric', ['getLyric']],
     ['topList', ['getTopLists', 'getTopListDetail']],
     ['recommend', ['getRecommendPlaylistTags', 'getRecommendPlaylistsByTag']],
+    ['radio', RADIO_METHODS],
     ['album', ['getAlbumInfo']],
     ['artist', ['getArtistWorks']],
     ['playlist', ['getPlaylistInfo']],

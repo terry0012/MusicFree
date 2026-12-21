@@ -50,6 +50,7 @@
         }
     },
     "media": {
+        "liveTag": "LIVE",
         "playbackRate": "倍速",
         "type": {
             "music": "单曲",
@@ -174,6 +175,13 @@
         }
     },
     "musicDetail": {
+        "live": {
+            "connecting": "连接中…",
+            "paused": "已暂停",
+            "disconnected": "已断开",
+            "nowPlaying": "正在播放",
+            "noProgramInfo": "暂无节目信息"
+        },
         "cover": "封面",
         "lyric": "歌词",
         "quality": "音质",
@@ -833,7 +841,8 @@
             "openLocalMusic": "打开本地音乐",
             "openDownloadManager": "打开下载管理",
             "openTopList": "打开榜单",
-            "openRecommendPlaylists": "打开推荐歌单"
+            "openRecommendPlaylists": "打开推荐歌单",
+            "openRadio": "打开电台"
         }
     },
     "importMedia": {
@@ -1214,6 +1223,13 @@
         "noTags": "暂无可用分类",
         "loadError": "推荐加载失败"
     },
+    "radio": {
+        "title": "电台",
+        "empty": "这个分类暂无电台",
+        "tagLoadError": "分类加载失败",
+        "noTags": "暂无可用分类",
+        "loadError": "电台加载失败"
+    },
     "artistDetail": {
         "batchManage": "批量管理",
         "fansCount": {
@@ -1246,6 +1262,7 @@
             "lyric": "歌词",
             "topList": "榜单",
             "recommend": "推荐",
+            "radio": "电台",
             "album": "专辑",
             "artist": "歌手",
             "playlist": "歌单",

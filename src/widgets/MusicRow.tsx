@@ -23,13 +23,21 @@ interface MusicRowProps {
     onPress?: (item: MusicItem) => void;
     /** 尾部「更多」处理器；提供则渲染 ellipsis-vertical，由调用方打开条目级 ActionSheet */
     onMore?: (item: MusicItem) => void;
+    /** 不显示直播标签：电台页整页都是直播流，逐行标注是噪音 */
+    hideLiveTag?: boolean;
 }
 
 /**
  * player-aware 的单曲行：包裹 ListItem，按 useIsCurrentMusic 把当前曲标为 selected
  * 平台走 Tag，无封面；尾部「更多」委托 onMore，点按缺省播放该曲
  */
-export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
+export function MusicRow({
+    item,
+    position,
+    onPress,
+    onMore,
+    hideLiveTag,
+}: MusicRowProps) {
     const t = useT();
     const isCurrent = useIsCurrentMusic(item);
     /**
@@ -61,6 +69,7 @@ export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
         title,
         subtitle,
         item.platform,
+        item.isLive && !hideLiveTag ? t('media.liveTag') : '',
         showDownloadedMark ? t('musicRow.a11y.downloaded') : '',
     ]
         .filter(Boolean)
@@ -100,6 +109,9 @@ export function MusicRow({ item, position, onPress, onMore }: MusicRowProps) {
                     <View style={styles.tagSlot}>
                         <Tag label={item.platform} />
                     </View>
+                    {item.isLive && !hideLiveTag ? (
+                        <Tag label={t('media.liveTag')} />
+                    ) : null}
                 </Box>
             }
             subtitle={

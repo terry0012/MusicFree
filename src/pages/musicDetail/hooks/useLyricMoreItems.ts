@@ -24,6 +24,7 @@ export function useLyricMoreItems(): ActionSheetItem[] {
     const t = useT();
     const navigation = useNavigation();
     const currentMusic = useCurrentMusic();
+    const isLive = currentMusic?.isLive === true;
     const { hasTranslation, origin, lines } = useLyric();
     const showTranslation = useConfig('lyric.showTranslation') ?? false;
     const { openSettings: openFloatingLyricSettings } =
@@ -127,8 +128,10 @@ export function useLyricMoreItems(): ActionSheetItem[] {
                 onPress: openFloatingLyricSettings,
             });
         }
-        return items;
+        // 直播流没有歌词：整组置灰（保留入口让能力差异可见，而不是忽隐忽现）
+        return isLive ? items.map(item => ({ ...item, disabled: true })) : items;
     }, [
+        isLive,
         t,
         hasCopyableText,
         copyLyric,

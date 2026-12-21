@@ -74,7 +74,7 @@ import {
 import { Backdrop } from './Backdrop';
 import { ImmersiveSystemBars } from './ImmersiveSystemBars';
 import { KeepScreenAwake } from './KeepScreenAwake';
-import { LyricView } from './LyricView';
+import { LyricStage } from './LyricStage';
 import { NowPlayingNav } from './NowPlayingNav';
 import { NOW_PLAYING_TOOLS_MENU } from './NowPlayingToolsMenu';
 import { PlayControls } from './PlayControls';
@@ -221,7 +221,7 @@ export function NowPlayingPanes() {
                                  */}
                                 <View style={styles.lyricArea}>
                                     {sideForm === 'full' ? (
-                                        <LyricView key={key} />
+                                        <LyricStage key={key} />
                                     ) : null}
                                 </View>
                                 {/* 封面退场 → 左栏没了，进度回到右栏底部、控件之上 */}

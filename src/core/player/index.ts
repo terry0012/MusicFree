@@ -23,6 +23,7 @@ import {
     getPlaybackState as readPlaybackState,
     getProgress as readProgress,
     setCurrentMusic as publishCurrentMusic,
+    setStreamTitle as publishStreamTitle,
     setPlaybackRate as publishPlaybackRate,
     setPlaybackState as publishPlaybackState,
     setPreferredQuality as publishPreferredQuality,
@@ -135,6 +136,7 @@ export class Player implements IPlayer {
                 onCurrentChange: this.#handleCurrentChange,
                 onPlaybackStarted: this.#handlePlaybackStarted,
                 onEmbeddedArtwork: this.#handleEmbeddedArtwork,
+                onStreamTitle: this.#handleStreamTitle,
                 onStateChange: this.#handleStateChange,
                 onProgress: this.#handleProgress,
                 onPauseAfterCurrentChange: this.#handlePauseAfterCurrentChange,
@@ -611,7 +613,8 @@ export class Player implements IPlayer {
             duration: restored.duration,
             buffered: 0,
         });
-        if (restored.position > 0) {
+        // 直播流没有可恢复的位置（seek 无意义），只恢复曲目
+        if (restored.position > 0 && !restored.currentMusic.isLive) {
             await this.#slots.seekTo(restored.position);
             this.#lastPosition = restored.position;
             this.#persistPosition(restored.position);
@@ -627,6 +630,7 @@ export class Player implements IPlayer {
         this.#currentMusic = item;
         this.#embeddedArtworkUri = null;
         this.#lastPosition = 0;
+        publishStreamTitle(null); // 标题属于上一条流，切曲即清
         publishCurrentMusic(item); // 进度镜像立即归零，否则切歌瞬间 UI 仍显示上一首位置，直到下个 onProgress
         // 时长基准跟随新曲（等引擎 tick 补真实值）；用规范化落盘值同步镜像与基准
         const nextDuration = this.#session.saveDuration(item?.duration ?? 0);
@@ -676,6 +680,16 @@ export class Player implements IPlayer {
         }
         this.#embeddedArtworkUri = uri;
         this.#applyMusicInfo(item, { artwork: uri }, { syncNative: false });
+    };
+
+    /** 直播流「正在播放」标题：只认仍是当前曲的那次 load；空白当作清空 */
+    #handleStreamTitle = (item: MusicItem, title: string): void => {
+        const current = this.#currentMusic;
+        // 普通歌曲的码流也可能带 ID3 TIT2：只有直播流的标题才有「正在播放」语义
+        if (!current?.isLive || !isSameMediaRef(current, item)) {
+            return;
+        }
+        publishStreamTitle(title.trim() || null);
     };
 
     #handlePauseAfterCurrentChange = (enabled: boolean): void => {
@@ -922,10 +936,12 @@ export {
     useDuration,
     useHasCurrentMusic,
     useIsCurrentMusic,
+    useIsLiveMusic,
     usePlaybackRate,
     usePlaybackState,
     usePreferredQuality,
     useProgress,
     useQueue,
     useRepeatMode,
+    useStreamTitle,
 } from './hooks';

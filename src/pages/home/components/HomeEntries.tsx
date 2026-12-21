@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Platform } from 'react-native';
 
 import { isDownloadSupported } from '@/core/download';
+import { RADIO_METHODS, usePluginsWithMethods } from '@/core/plugin';
 import { useT } from '@/i18n';
 
 import { EntryCards } from './EntryCards';
@@ -22,6 +23,8 @@ import type { EntryCardItem } from './EntryCards';
 export function HomeEntries() {
     const t = useT();
     const navigation = useNavigation();
+    // 电台入口按能力显隐：没有任何启用的电台源就不占位
+    const hasRadioSource = usePluginsWithMethods(RADIO_METHODS).length > 0;
     const items: EntryCardItem[] = [];
     if (Platform.OS === 'android') {
         items.push({
@@ -57,5 +60,14 @@ export function HomeEntries() {
             onPress: () => navigation.navigate('RecommendPlaylists'),
         },
     );
+    if (hasRadioSource) {
+        items.push({
+            key: 'radio',
+            label: t('radio.title'),
+            icon: 'radio',
+            a11yLabel: t('home.a11y.openRadio'),
+            onPress: () => navigation.navigate('Radio'),
+        });
+    }
     return <EntryCards featured={<HistoryEntryCard />} items={items} />;
 }

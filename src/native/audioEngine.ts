@@ -274,6 +274,12 @@ export const audioEngine = {
         const sub = Native.onEmbeddedArtwork(e => cb(e.item, e.uri));
         return () => sub.remove();
     },
+    onStreamTitle: (
+        cb: (item: AudioItem, title: string) => void,
+    ): Unsubscribe => {
+        const sub = Native.onStreamTitle(e => cb(e.item, e.title));
+        return () => sub.remove();
+    },
     onError: (cb: (error: AudioError) => void): Unsubscribe => {
         const sub = Native.onError(e =>
             cb({

@@ -92,6 +92,7 @@ jest.mock('./store', () => ({
     setProgress: jest.fn(),
     getProgress: () => ({ position: 0, duration: 0, buffered: 0 }),
     setPlaybackRate: jest.fn(),
+    setStreamTitle: jest.fn(),
 }));
 
 import { LOCAL_MEDIA_PLATFORM } from '@/utils/media';
@@ -555,5 +556,57 @@ describe('内嵌封面回填', () => {
         hooks().onEmbeddedArtwork(item, 'file:///cache/embeddedArtwork/x.jpg');
 
         expect(storeMock.setCurrentMusic).not.toHaveBeenCalled();
+    });
+});
+
+describe('直播「正在播放」标题', () => {
+    const storeMock = jest.requireMock('./store') as {
+        setStreamTitle: jest.Mock;
+    };
+    const live = (id = 'r1'): MusicItem =>
+        ({ platform: 'radio', id, title: '电台', isLive: true } as MusicItem);
+    const hooks = () =>
+        mockSlotHooks as unknown as {
+            onCurrentChange: (item: MusicItem | null) => void;
+            onStreamTitle: (item: MusicItem, title: string) => void;
+        };
+    const lastTitle = () => storeMock.setStreamTitle.mock.calls.at(-1)?.[0];
+
+    it('当前曲收到标题 → 发布（去首尾空白）；空白当作清空', async () => {
+        const { player } = makePlayer();
+        await player.setup();
+        hooks().onCurrentChange(live());
+
+        hooks().onStreamTitle(live(), '  周杰伦 - 晴天 ');
+        expect(lastTitle()).toBe('周杰伦 - 晴天');
+
+        hooks().onStreamTitle(live(), '   ');
+        expect(lastTitle()).toBeNull();
+    });
+
+    it('当前曲不是直播流（普通歌的 ID3 标题）：不发布', async () => {
+        const { player } = makePlayer();
+        await player.setup();
+        const song = { platform: 'demo', id: 's', title: '歌' } as MusicItem;
+        hooks().onCurrentChange(song);
+        storeMock.setStreamTitle.mockClear();
+
+        hooks().onStreamTitle(song, 'ID3 里的曲名');
+
+        expect(storeMock.setStreamTitle).not.toHaveBeenCalled();
+    });
+
+    it('不是当前曲的迟到标题忽略；切曲清空标题', async () => {
+        const { player } = makePlayer();
+        await player.setup();
+        hooks().onCurrentChange(live('r1'));
+        hooks().onStreamTitle(live('r1'), 'A');
+        storeMock.setStreamTitle.mockClear();
+
+        hooks().onStreamTitle(live('other'), '别台的标题');
+        expect(storeMock.setStreamTitle).not.toHaveBeenCalled();
+
+        hooks().onCurrentChange(live('r2'));
+        expect(lastTitle()).toBeNull();
     });
 });

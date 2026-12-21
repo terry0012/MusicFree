@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 支持电台直播，首页多了「电台」入口（需要插件支持）
+- 电台播放页显示正在播放的节目名（需要电台流提供）
+
+### 开发者
+
+- 插件协议新增电台方法 `getRadioCategories` / `getRadioStations`、曲目字段 `isLive`、音源字段 `streamType`（声明 hls / dash，无 .m3u8 后缀的直播流也能播放），宿主通过 `env.capabilities.radio` 声明支持
+
 ## [1.0.2] - 2026-12-20
 
 ### 新增

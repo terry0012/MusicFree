@@ -235,6 +235,17 @@ export interface EmbeddedArtworkEvent {
     uri: string;
 }
 
+/**
+ * onStreamTitle payload：直播流随码流带来的「正在播放」标题（Icecast / Shoutcast 的 ICY StreamTitle，HLS 的 ID3 TIT2）
+ * 只对当前槽发；title 为空串表示该流清空了标题。iOS 暂不发
+ */
+export interface StreamTitleEvent {
+    /** 收到标题的那次 load 的曲目（含其 slotId，供 JS 按 slotId 归属） */
+    item: AudioItem;
+    /** 正在播放的标题，常见形如「歌手 - 歌名」；原样透传不拆分 */
+    title: string;
+}
+
 /** 原生引擎 TurboModule 接口。 */
 export interface Spec extends TurboModule {
     getEngineVersion(): string;
@@ -321,6 +332,7 @@ export interface Spec extends TurboModule {
     readonly onResolveSource: CodegenTypes.EventEmitter<ResolveSourceEvent>;
     readonly onCustomNotificationButton: CodegenTypes.EventEmitter<CustomNotificationButtonEvent>;
     readonly onEmbeddedArtwork: CodegenTypes.EventEmitter<EmbeddedArtworkEvent>;
+    readonly onStreamTitle: CodegenTypes.EventEmitter<StreamTitleEvent>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('NativeAudioEngine');

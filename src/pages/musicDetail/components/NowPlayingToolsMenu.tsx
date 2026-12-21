@@ -68,6 +68,8 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
         requestDownload,
         supportsComment,
     } = useNowPlayingSongTools();
+    // 直播流没有歌词：歌词侧的项置灰（不隐藏，让能力差异可见）
+    const isLive = currentMusic?.isLive === true;
     const { hasTranslation, hasRomanization, timed } = useLyric();
     const showTranslation = useConfig('lyric.showTranslation') ?? false;
     const showRomanization = useConfig('lyric.showRomanization') ?? false;
@@ -150,18 +152,19 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
                 separatorBefore: true,
                 icon: 'clock',
                 label: t('musicDetail.lyricTools.offset'),
-                disabled: !timed,
+                disabled: !timed || isLive,
                 onPress: () => showLyricOffsetPanel(),
             },
             {
                 icon: 'a-large-small',
                 label: t('musicDetail.lyricTools.fontSize'),
+                disabled: isLive,
                 onPress: () => showLyricFontSizePanel(),
             },
             {
                 icon: 'search',
                 label: t('musicDetail.searchLyric'),
-                disabled: currentMusic == null,
+                disabled: currentMusic == null || isLive,
                 onPress: () => {
                     const live = player.getCurrentMusic();
                     if (live) {
@@ -207,6 +210,7 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
                 label: t('musicDetail.lyricTools.floatingLyric'),
                 toggle: true,
                 selected: floatingLyricEnabled,
+                disabled: isLive,
                 onPress: toggleFloatingLyric,
             });
         }
@@ -251,6 +255,7 @@ export const NowPlayingToolsMenu = memo(function NowPlayingToolsMenuBase() {
         supportsComment,
         navigation,
         timed,
+        isLive,
         hasTranslation,
         showTranslation,
         hasRomanization,

@@ -85,11 +85,19 @@ function getQualityFallbackOrder(
 }
 
 /**
- * 按 URL 后缀判流类型：.m3u8→hls、.mpd→dash、其余→progressive
+ * 判流类型：插件声明的 streamType 优先，否则按 URL 后缀：.m3u8→hls、.mpd→dash、其余→progressive
  * 先手动剥掉 query/fragment 再看后缀，不依赖 RN 简化的 URL 实现（它对大写 scheme / 协议相对 URL 会漏判）
  * TODO iOS 引擎暂不支持 DASH，.mpd 在 iOS 会 E_UNSUPPORTED；需要时按平台能力跳过 dash 候选
  */
-function detectStreamType(url: string): StreamType {
+function detectStreamType(url: string, declared?: unknown): StreamType {
+    // 插件显式声明优先（电台 HLS 直播常无 .m3u8 后缀）；非法值回落到后缀推断
+    if (
+        declared === StreamType.Progressive ||
+        declared === StreamType.Hls ||
+        declared === StreamType.Dash
+    ) {
+        return declared;
+    }
     const clean = (url.split('#')[0]?.split('?')[0] ?? '').toLowerCase();
     if (clean.endsWith('.m3u8')) {
         return StreamType.Hls;
@@ -433,7 +441,7 @@ export class SourceResolver {
                 return {
                     resolved: {
                         source,
-                        streamType: detectStreamType(source.url),
+                        streamType: detectStreamType(source.url, ms.streamType),
                         quality: ms.quality ?? q,
                         ...pickLoudness(ms),
                     },
@@ -500,7 +508,10 @@ export class SourceResolver {
                 return {
                     resolved: {
                         source: embedSource,
-                        streamType: detectStreamType(embedSource.url),
+                        streamType: detectStreamType(
+                            embedSource.url,
+                            embed.streamType,
+                        ),
                         quality: embed.quality ?? q,
                         ...pickLoudness(embed),
                     },

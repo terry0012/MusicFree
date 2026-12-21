@@ -158,6 +158,13 @@ export interface PluginDefinition {
         sheetItem: PlaylistItem,
         page: number,
     ): Promise<SheetInfoResult | null>;
+    /** 电台分类（地区 / 类型等）；形状同推荐歌单标签，id 回传给 getRadioStations */
+    getRadioCategories?(): Promise<RecommendPlaylistTagsResult>;
+    /** 某分类下的电台列表；返回的曲目都按直播流（isLive）处理 */
+    getRadioStations?(
+        category: RecommendTag,
+        page?: number,
+    ): Promise<PaginationResponse<MusicItem>>;
     /** 导入歌单（从分享链接） */
     importPlaylist?(urlLike: string): Promise<MusicItem[] | null>;
     /** @deprecated 用 importPlaylist */

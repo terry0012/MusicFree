@@ -19,6 +19,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -40,6 +41,8 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.extractor.metadata.icy.IcyInfo
+import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -117,6 +120,8 @@ object AudioEngine {
         fun onStarted(item: SlotItem)
         /** 从码流元数据里解出了当前项的内嵌封面并已落成缓存文件；只在该项没带 artwork 时发、每次 load 最多一次。 */
         fun onEmbeddedArtwork(item: SlotItem, uri: String)
+        /** 直播流随码流带来了「正在播放」标题（ICY StreamTitle / HLS ID3 TIT2）；只对当前槽发，空串表示清空。 */
+        fun onStreamTitle(item: SlotItem, title: String)
         /** 请 JS 解析某槽音源；JS 解析完调 provideSource(requestId) 回填。 */
         fun onResolveSource(requestId: Int, item: SlotItem)
         /** 远程控制（通知/锁屏/蓝牙）：next/prev/stop 交 JS（队列 SoT 在 JS）；play/pause 为原生已执行的意图变化，供 JS 同步。 */
@@ -853,6 +858,9 @@ object AudioEngine {
         }
     }
 
+    /** 上次因 BehindLiveWindow 原地重试的时刻；与 [BEHIND_LIVE_RETRY_GAP_MS] 一起限制重试频率 */
+    private var lastBehindLiveRetryMs = 0L
+
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY) loading = false
@@ -884,6 +892,22 @@ object AudioEngine {
             ended?.let { listener?.onAudioEnd(it, promoted) }
             maybeEmitStarted() // 无缝续播：新 current 已在出声（isPlaying 无新边沿），补发 started
             emitState()
+        }
+        override fun onMetadata(metadata: Metadata) {
+            // 直播流的「正在播放」：Icecast / Shoutcast 走 ICY（IcyInfo.title = StreamTitle），HLS 走 ID3 TIT2。
+            // 只认当前槽那次 load：按 tag 对 slotId，切歌后迟到的旧流元数据直接丢弃
+            val cur = slots.firstOrNull() ?: return
+            val tag = player?.currentMediaItem?.localConfiguration?.tag as? Long
+            if (tag != cur.slotId) return
+            for (i in 0 until metadata.length()) {
+                val entry = metadata.get(i)
+                val title = when {
+                    entry is IcyInfo -> entry.title ?: continue // 只带 StreamUrl 没有标题：不当作「清空」
+                    entry is TextInformationFrame && entry.id == "TIT2" -> entry.values.firstOrNull()
+                    else -> continue
+                }
+                listener?.onStreamTitle(cur, title?.trim().orEmpty())
+            }
         }
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             // 合并元数据里带了码流自身的封面（ID3 APIC / FLAC PICTURE）：JS 侧只认 URL，落成缓存文件后回传。
@@ -956,6 +980,20 @@ object AudioEngine {
             }
             // 换源/取消导致的 stale load 错，不算用户错误（后续 prepare 会恢复）
             if (isCancel) return
+            // HLS 直播窗口已滚过播放位置（暂停 / 后台太久后续播旧缓冲）：这是直播流的正常现象，不是错误。
+            // 按 Media3 的标准做法原地跳回直播点重新 prepare，不上报 JS，听感上几乎无断点；
+            // 短时间内连续再发则放行成真错误，免得流本身有问题时在这里无限重试
+            if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                val now = SystemClock.uptimeMillis()
+                if (now - lastBehindLiveRetryMs > BEHIND_LIVE_RETRY_GAP_MS) {
+                    lastBehindLiveRetryMs = now
+                    player?.let {
+                        it.seekToDefaultPosition()
+                        it.prepare()
+                    }
+                    return
+                }
+            }
             errored = true
             loading = false
             // 归属到「失败那次 load」：resolve 错用 exception 里的快照（即使已不在 live 槽）；播放错用当前媒体项 tag 定位
@@ -1101,6 +1139,15 @@ object AudioEngine {
         }
     }
 
+    /**
+     * 直播的目标延迟：故意比实时位置落后 LIVE_TARGET_OFFSET_MS 播放，手里始终攒着这么多数据，
+     * 息屏后网络被压一阵（小米会在不出声约 5 秒后冻结音频 App）也不至于断音；30 秒还撑不住就当真断网。
+     * 只对直播生效（点播 HLS / DASH 忽略）；超出流的直播窗口时由 Media3 按窗口夹住
+     */
+    private val liveConfiguration = MediaItem.LiveConfiguration.Builder()
+        .setTargetOffsetMs(LIVE_TARGET_OFFSET_MS)
+        .build()
+
     private fun buildMediaSource(item: SlotItem): MediaSource? {
         // progressive 走缓存上游；hls/dash 不落盘、只内存缓冲（见 upstreamFor）
         val cacheable = item.streamType == null || item.streamType == "progressive"
@@ -1123,11 +1170,11 @@ object AudioEngine {
                 // 不落盘缓存，分片经 resolver 放行只做同 host header 隔离
                 HlsMediaSource.Factory(resolving)
                     .setLoadErrorHandlingPolicy(loadErrorPolicy)
-                    .createMediaSource(placeholder.build())
+                    .createMediaSource(placeholder.setLiveConfiguration(liveConfiguration).build())
             "dash" ->
                 DashMediaSource.Factory(resolving)
                     .setLoadErrorHandlingPolicy(loadErrorPolicy)
-                    .createMediaSource(placeholder.build())
+                    .createMediaSource(placeholder.setLiveConfiguration(liveConfiguration).build())
             else -> null
         }
     }
@@ -1330,6 +1377,10 @@ object AudioEngine {
     private const val MIN_PROGRESS_MS = 100L
     private const val PROGRESS_TAIL_MS = 1000L
     private const val RESOLVE_TIMEOUT_MS = 25_000L
+    /** 直播目标延迟（见 liveConfiguration） */
+    private const val LIVE_TARGET_OFFSET_MS = 30_000L
+    /** BehindLiveWindow 原地重试的最小间隔：窗口内再发就当真错误上报，防止坏流无限重试 */
+    private const val BEHIND_LIVE_RETRY_GAP_MS = 3_000L
     /** 播放字节缓存目录（cacheDir 下）；改名即让旧缓存整体失效，旧名记进 LEGACY_AUDIO_CACHE_DIR 以便清理 */
     private const val AUDIO_CACHE_DIR = "audio-v2"
     private const val LEGACY_AUDIO_CACHE_DIR = "audio"

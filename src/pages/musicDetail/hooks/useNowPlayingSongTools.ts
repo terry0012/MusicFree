@@ -53,8 +53,11 @@ export function useNowPlayingSongTools(): NowPlayingSongTools {
     const rate = usePlaybackRate();
     const eqAvailable = useAudioEffectAvailable();
     const plugin = usePlugin(currentMusic?.platform ?? '');
+    // 直播流（电台）没有评论区、也无从下载
+    const isLive = currentMusic?.isLive === true;
     const supportsComment =
         currentMusic != null &&
+        !isLive &&
         (plugin?.supportedMethods.has('getMusicComments') ?? false);
 
     // 下载只表达「已下载 / 未下载」两态，中间态靠 toast 回执
@@ -63,7 +66,8 @@ export function useNowPlayingSongTools(): NowPlayingSongTools {
     const isLocal = isLocalPlatform(currentMusic?.platform);
     const hasLocalFile = useHasLocalFile(currentMusic ?? NO_REF);
     const downloaded = !isLocal && hasLocalFile;
-    const canDownload = currentMusic != null && !isLocal && isDownloadSupported;
+    const canDownload =
+        currentMusic != null && !isLocal && !isLive && isDownloadSupported;
 
     const toggleFavorite = useCallback(() => {
         if (!currentMusic) {

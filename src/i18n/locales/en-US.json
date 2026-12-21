@@ -50,6 +50,7 @@
         }
     },
     "media": {
+        "liveTag": "LIVE",
         "playbackRate": "Playback speed",
         "type": {
             "music": "Music",
@@ -175,6 +176,13 @@
         }
     },
     "musicDetail": {
+        "live": {
+            "connecting": "Connecting…",
+            "paused": "Paused",
+            "disconnected": "Disconnected",
+            "nowPlaying": "Now playing",
+            "noProgramInfo": "No program info"
+        },
         "cover": "Cover",
         "lyric": "Lyrics",
         "quality": "Quality",
@@ -873,7 +881,8 @@
             "openLocalMusic": "Open local music",
             "openDownloadManager": "Open downloads",
             "openTopList": "Open charts",
-            "openRecommendPlaylists": "Open recommended playlists"
+            "openRecommendPlaylists": "Open recommended playlists",
+            "openRadio": "Open radio"
         }
     },
     "importMedia": {
@@ -1264,6 +1273,13 @@
         "noTags": "No categories available",
         "loadError": "Failed to load recommendations"
     },
+    "radio": {
+        "title": "Radio",
+        "empty": "No stations in this category",
+        "tagLoadError": "Failed to load categories",
+        "noTags": "No categories available",
+        "loadError": "Failed to load stations"
+    },
     "artistDetail": {
         "batchManage": "Batch manage",
         "fansCount": {
@@ -1298,6 +1314,7 @@
             "lyric": "Lyrics",
             "topList": "Charts",
             "recommend": "Recommendations",
+            "radio": "Radio",
             "album": "Albums",
             "artist": "Artists",
             "playlist": "Playlists",

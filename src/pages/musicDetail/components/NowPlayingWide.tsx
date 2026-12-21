@@ -20,9 +20,9 @@ import { Backdrop } from './Backdrop';
 import { CoverStage } from './CoverStage';
 import { CoverTools } from './CoverTools';
 import { KeepScreenAwake } from './KeepScreenAwake';
+import { LyricStage } from './LyricStage';
 import { LyricToggles } from './LyricToggles';
 import { LyricTools } from './LyricTools';
-import { LyricView } from './LyricView';
 import { NowPlayingNav } from './NowPlayingNav';
 import { PlayControls } from './PlayControls';
 import { Progress } from './Progress';
@@ -84,7 +84,7 @@ export function NowPlayingWide() {
                     <View style={[styles.pane, styles.lyricPane]}>
                         {/* 与歌词画布等大的一层：只为给右下角的翻译 / 音译开关一个定位基准 */}
                         <View style={styles.lyricCanvas}>
-                            <LyricView key={key} />
+                            <LyricStage key={key} />
                             <LyricToggles />
                         </View>
                         <LyricTools />

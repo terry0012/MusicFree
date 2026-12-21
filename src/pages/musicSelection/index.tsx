@@ -80,7 +80,10 @@ export default function MusicSelectionScreen() {
             return {
                 title: firstNonBlank(item.title) ?? t('media.unknownTitle'),
                 subtitle: [artist, album].filter(Boolean).join(' - '),
-                sourceLabel: item.platform,
+                // Skia 行只有一枚来源标签：直播流把 LIVE 并进同一枚，不另画一枚
+                sourceLabel: item.isLive
+                    ? `${item.platform} · ${t('media.liveTag')}`
+                    : item.platform,
             };
         },
         [t],

@@ -13,6 +13,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useBreathe } from '@/components/hooks/useBreathe';
 import { IconButton, iconButtonEdgeInset } from '@/components/ui/IconButton';
 import { MediaCover } from '@/components/ui/MediaCover';
 import { Text } from '@/components/ui/Text';
@@ -20,6 +21,7 @@ import {
     PlaybackState,
     player,
     useCurrentMusic,
+    useIsLiveMusic,
     usePlaybackState,
     useProgress,
 } from '@/core/player';
@@ -38,6 +40,8 @@ import type { MusicItem } from '@/types';
 // 组件专属几何字面量（无对应 token）
 const COVER = 40;
 const PROGRESS_HEIGHT = 2;
+/** 直播进度线呼吸的最暗不透明度（也是暂停时静止的不透明度） */
+const LIVE_BREATHE_MIN = 0.35;
 
 /** 行的共有排布；两档行高各自 spread 出一份静态样式 */
 const ROW_BASE = {
@@ -53,21 +57,31 @@ const ROW_BASE = {
 function MusicBarProgress() {
     const colors = useColors();
     const progress = useProgress();
-    const fraction =
-        progress.duration > 0
+    // 直播流没有进度：整条铺满主色并缓慢呼吸，表达「在线」而非 0 宽的坏掉感；暂停 / 出错时静止成淡线
+    const isLive = useIsLiveMusic();
+    const state = usePlaybackState();
+    const breathe = useBreathe(
+        isLive && state === PlaybackState.Playing,
+        LIVE_BREATHE_MIN,
+        LIVE_BREATHE_MIN,
+    );
+    const fraction = isLive
+        ? 1
+        : progress.duration > 0
             ? Math.min(1, Math.max(0, progress.position / progress.duration))
             : 0;
     return (
         <View
             style={[styles.track, { backgroundColor: colors.surfaceVariant }]}
         >
-            <View
+            <Animated.View
                 style={[
                     styles.trackFill,
                     {
                         backgroundColor: colors.primary,
                         width: `${fraction * 100}%`,
                     },
+                    isLive ? breathe : null,
                 ]}
             />
         </View>

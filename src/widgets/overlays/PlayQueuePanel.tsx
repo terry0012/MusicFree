@@ -81,7 +81,12 @@ const QueueRow = memo(
         const artist = firstNonBlank(item.artist);
         // 行读屏名含标题·歌手·平台（Tag / 律动条自身 a11y 隐藏，由行名统一念）
         // 当前曲身份由 ListItem 的 selected 语义播报，不在行名里重复前置
-        const a11yLabel = [title, artist, item.platform]
+        const a11yLabel = [
+            title,
+            artist,
+            item.platform,
+            item.isLive ? t('media.liveTag') : '',
+        ]
             .filter(Boolean)
             .join('，');
         return (
@@ -117,6 +122,7 @@ const QueueRow = memo(
                 }
                 trailing={
                     <Box row align="center" gap="xs">
+                        {item.isLive ? <Tag label={t('media.liveTag')} /> : null}
                         <Tag label={item.platform} />
                         <IconButton
                             icon="x"
@@ -140,6 +146,7 @@ const QueueRow = memo(
         prev.item.title === next.item.title &&
         prev.item.artist === next.item.artist &&
         prev.item.platform === next.item.platform &&
+        prev.item.isLive === next.item.isLive &&
         prev.isCurrent === next.isCurrent &&
         prev.playing === next.playing &&
         prev.onPlay === next.onPlay &&

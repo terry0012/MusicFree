@@ -93,8 +93,10 @@ function MusicItemOptionsPanelView({
     const hasLocalFile = localFile !== undefined;
     const plugin = usePlugin(item.platform);
     const requestDownload = useRequestDownload();
+    // 直播流没有评论区，即便插件实现了 getMusicComments 也置灰
     const supportsComment =
-        plugin?.supportedMethods.has('getMusicComments') ?? false;
+        !item.isLive &&
+        (plugin?.supportedMethods.has('getMusicComments') ?? false);
     const copyHint = t('musicItemOptionsPanel.a11y.copyHint');
     // 插件返回的歌手/专辑可能是空串或全空白：过滤后再展示与复制，免得复制出空内容清空剪贴板
     const title = firstNonBlank(item.title) ?? t('media.unknownTitle');
@@ -300,7 +302,8 @@ function MusicItemOptionsPanelView({
         }
     };
 
-    const showDownload = !isLocal && isDownloadSupported;
+    // 直播流恒不可下载，与本地来源同理整行隐藏
+    const showDownload = !isLocal && !item.isLive && isDownloadSupported;
     const showCast = nowPlaying && cast.available;
     // 「移除」段：按来源出现的移除行打头，没有移除行时由「删除文件」打头
     const removeRow =
@@ -439,13 +442,15 @@ function MusicItemOptionsPanelView({
                 <PanelRow
                     icon="search"
                     label={t('musicItemOptionsPanel.actions.searchLyric')}
-                    onPress={searchLyric}
+                    disabled={item.isLive}
+                    onPress={item.isLive ? undefined : searchLyric}
                     separatorBefore
                 />
                 <PanelRow
                     icon="pencil"
                     label={t('musicItemOptionsPanel.actions.editLyric')}
-                    onPress={editLyric}
+                    disabled={item.isLive}
+                    onPress={item.isLive ? undefined : editLyric}
                 />
 
                 {/* 信息行：放在操作之后（查得少）；标签自带值，点按复制该值，不离开面板 */}

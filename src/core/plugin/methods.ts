@@ -119,6 +119,10 @@ export function buildMethods(ctx: MethodContext): PluginMethods {
             callPluginMethod(ctx, 'getRecommendPlaylistTags', []),
         getRecommendPlaylistsByTag: (tag, page) =>
             callPluginMethod(ctx, 'getRecommendPlaylistsByTag', [tag, page]),
+        getRadioCategories: () =>
+            callPluginMethod(ctx, 'getRadioCategories', []),
+        getRadioStations: (category, page) =>
+            callPluginMethod(ctx, 'getRadioStations', [category, page]),
         getMusicComments: (item, page) =>
             callPluginMethod(ctx, 'getMusicComments', [item, page]),
         importMusicItem: urlLike =>

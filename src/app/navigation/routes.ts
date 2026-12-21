@@ -41,6 +41,7 @@ type RootStackParamList = {
     TopList: undefined;
     TopListDetail: TopListDetailParams;
     RecommendPlaylists: undefined;
+    Radio: undefined;
     ArtistDetail: ArtistDetailParams;
     SearchInList: SearchInListParams;
     BackupRestore: undefined;

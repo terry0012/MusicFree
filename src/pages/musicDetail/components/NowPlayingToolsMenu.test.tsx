@@ -14,6 +14,7 @@ const mockLyric = {
     hasRomanization: false,
     timed: true,
 };
+const mockSong = { current: null as { isLive?: boolean } | null };
 const mockConfig: Record<string, unknown> = {};
 const mockSet = jest.fn();
 const mockShowActionSheet = jest.fn();
@@ -86,7 +87,7 @@ jest.mock('../hooks/useLyricMoreItems', () => ({
 }));
 jest.mock('../hooks/useNowPlayingSongTools', () => ({
     useNowPlayingSongTools: () => ({
-        currentMusic: null,
+        currentMusic: mockSong.current,
         isFavorited: false,
         toggleFavorite: () => {},
         quality: 'standard',
@@ -119,6 +120,7 @@ const ROMANIZATION = 'musicDetail.lyricTools.romanization';
 const TRANSLATE = 'musicDetail.lyricTools.translate';
 
 beforeEach(() => {
+    mockSong.current = null;
     mockLyric.hasTranslation = false;
     mockLyric.hasRomanization = false;
     for (const key of Object.keys(mockConfig)) {
@@ -218,4 +220,25 @@ it('音效不可用：列倍速，不列音效', () => {
     const items = openMenu();
     expect(items.some(item => item.label === AUDIO_EFFECT)).toBe(false);
     expect(items.some(item => item.label === 'media.playbackRate')).toBe(true);
+});
+
+it('直播流：歌词侧的项（偏移 / 字号 / 搜索歌词 / 桌面歌词）置灰而非隐藏', () => {
+    mockSong.current = { isLive: true };
+    const items = openMenu();
+    const disabledOf = (label: string) =>
+        items.find(item => item.label === label)?.disabled;
+    expect(disabledOf('musicDetail.lyricTools.offset')).toBe(true);
+    expect(disabledOf('musicDetail.lyricTools.fontSize')).toBe(true);
+    expect(disabledOf('musicDetail.searchLyric')).toBe(true);
+    expect(disabledOf('musicDetail.lyricTools.floatingLyric')).toBe(true);
+});
+
+it('普通歌曲：字号、搜索歌词、桌面歌词可用', () => {
+    mockSong.current = {};
+    const items = openMenu();
+    const disabledOf = (label: string) =>
+        items.find(item => item.label === label)?.disabled;
+    expect(disabledOf('musicDetail.lyricTools.fontSize')).toBe(false);
+    expect(disabledOf('musicDetail.searchLyric')).toBe(false);
+    expect(disabledOf('musicDetail.lyricTools.floatingLyric')).toBe(false);
 });
